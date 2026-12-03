@@ -10,8 +10,42 @@ from pathlib import Path
 _CERTIFIED_BUNDLE_CACHE = OrderedDict()
 _CERTIFIED_BUNDLE_CACHE_MAX_SIZE = 64
 
+
+def _certified_manual_entry_blocks(key, existing):
+    """Mirror the reuse gate when deciding a merge conflict.
+
+    A schema2 certified manual entry blocks a conflicting import only while
+    its evidence chain is still revalidatable — exactly the entries the
+    reuse path would accept again.  An entry whose certificate chain is
+    gone is refused by reuse (forcing re-review) and must not block the
+    fresh validated import; a non-certified entry blocks only while its
+    score passes current validation.  Regression: 2026-11-19 production
+    resume crashed on a certified entry whose source run directory no
+    longer exists.
+    """
+
+    if not isinstance(existing, dict):
+        return True
+    provenance = existing.get("manual_review_provenance")
+    if isinstance(provenance, dict) and provenance.get("schema_version") == 2:
+        from pipeline_scoring import _verified_manual_review_provenance
+
+        try:
+            verified = _verified_manual_review_provenance(
+                existing, key, existing.get("score_data")
+            )
+        except (OSError, ValueError, RuntimeError, TypeError, KeyError):
+            verified = None
+        return verified is not None
+    try:
+        _validate_score_result(dict(existing.get("score_data") or {}))
+    except ValueError:
+        return False
+    return True
+
 from json_io import canonical_json as _canonical_json, read_json, sha256_file as _sha256_file, write_json_atomic as _write_json_atomic
 from llm_cost_policy import (
+    bounded_interactive_review_text,
     manual_review_response_contract,
     validate_unscored_priority_display,
 )
@@ -106,7 +140,7 @@ def _validate_manual_response(request, response):
             content = str(item.get("content") or "")
             summary = str(item.get("summary") or "")
             expected_basis = "feed_body" if content.strip() else "summary_only"
-            expected_text = content if content.strip() else summary
+            expected_text = bounded_interactive_review_text(content if content.strip() else summary)
             if (
                 not expected_text.strip()
                 or item.get("content_basis") != expected_basis
@@ -364,7 +398,9 @@ def _persist_verified_manual_scores(
             manual_review_provenance=provenance,
         )
     if entries:
-        merge_verified_cache_entries(entries)
+        merge_verified_cache_entries(
+            entries, existing_entry_blocks=_certified_manual_entry_blocks
+        )
     return len(entries)
 
 
@@ -991,6 +1027,7 @@ def main(argv=None):
     parser.add_argument("--response", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--no-persist-verified-cache", action="store_true")
+    parser.add_argument("--persist-certified-cache-if-present", action="store_true")
     promotion_group = parser.add_mutually_exclusive_group()
     promotion_group.add_argument("--persist-completed-cache-only", action="store_true")
     promotion_group.add_argument("--persist-certified-cache-only", action="store_true")
@@ -1018,6 +1055,17 @@ def main(argv=None):
         persist_verified_cache=not args.no_persist_verified_cache,
     )
     print(f"MANUAL_REVIEW_IMPORT_RECEIPT={receipt}")
+    if args.persist_certified_cache_if_present:
+        certificate_path = (
+            Path(args.request).resolve().parent / "review-completion-certificate.json"
+        )
+        if certificate_path.is_file():
+            cert_receipt = persist_certified_review_cache(
+                args.request,
+                args.response,
+                args.output,
+            )
+            print(f"MANUAL_REVIEW_CERTIFIED_CACHE_PROMOTION_RECEIPT={cert_receipt}")
 
 
 if __name__ == "__main__":

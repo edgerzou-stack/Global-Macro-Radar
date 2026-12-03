@@ -148,20 +148,31 @@ def _retry_settings(config, provider):
 
 
 def _call_openai_compatible(
-    client, model, prompt, system_prompt, config, provider, title_context
+    client,
+    model,
+    prompt,
+    system_prompt,
+    config,
+    provider,
+    title_context,
+    *,
+    on_retry=None,
 ):
     max_retries, base_delay = _retry_settings(config, provider)
     for attempt in range(max_retries):
+        if attempt > 0 and on_retry is not None:
+            on_retry()
         try:
-            response = client.chat.completions.create(
-                model=model,
-                messages=[
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": prompt},
-                ],
-                response_format={"type": "json_object"},
-                temperature=0.0,
-            )
+            with llm_semaphore:
+                response = client.chat.completions.create(
+                    model=model,
+                    messages=[
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": prompt},
+                    ],
+                    response_format={"type": "json_object"},
+                    temperature=0.0,
+                )
             return json.loads(response.choices[0].message.content)
         except Exception as exc:
             transient = _is_transient_error(exc)
@@ -185,19 +196,31 @@ def _call_openai_compatible(
             time.sleep(delay)
 
 
-def _call_gemini(client, model, prompt, system_prompt, config, title_context):
+def _call_gemini(
+    client,
+    model,
+    prompt,
+    system_prompt,
+    config,
+    title_context,
+    *,
+    on_retry=None,
+):
     max_retries, base_delay = _retry_settings(config, "gemini")
     for attempt in range(max_retries):
+        if attempt > 0 and on_retry is not None:
+            on_retry()
         try:
-            response = client.models.generate_content(
-                model=model,
-                contents=prompt,
-                config=genai.types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    temperature=0.0,
-                    system_instruction=system_prompt,
-                ),
-            )
+            with llm_semaphore:
+                response = client.models.generate_content(
+                    model=model,
+                    contents=prompt,
+                    config=genai.types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        temperature=0.0,
+                        system_instruction=system_prompt,
+                    ),
+                )
             return json.loads(response.text)
         except Exception as exc:
             transient = _is_transient_error(exc)
@@ -267,32 +290,41 @@ def _call_llm_with_fallback(
     for index, provider in enumerate(enabled_order):
         client = clients[provider]
         model = _model_for(config, provider, is_heavy)
+        retry_auth = lambda p=provider: controller.authorize_api_call(
+            p, title_context or "llm_call"
+        )
         try:
             if not (index == 0 and preauthorized):
                 controller.authorize_api_call(provider, title_context or "llm_call")
-            with llm_semaphore:
-                if provider == "gemini":
-                    result = _call_gemini(
-                        client, model, prompt, system_prompt, config, title_context
-                    )
-                else:
-                    result = _call_openai_compatible(
-                        client,
-                        model,
-                        prompt,
-                        system_prompt,
-                        config,
-                        provider,
-                        title_context,
-                    )
-                if not isinstance(result, dict):
-                    raise ValueError(f"{provider} returned a non-object JSON payload")
-                result["_llm"] = {
-                    "provider": provider,
-                    "model": model,
-                    "degraded": index > 0 or (len(enabled_order) == 1 and len(order) > 1),
-                }
-                return result
+            if provider == "gemini":
+                result = _call_gemini(
+                    client,
+                    model,
+                    prompt,
+                    system_prompt,
+                    config,
+                    title_context,
+                    on_retry=retry_auth,
+                )
+            else:
+                result = _call_openai_compatible(
+                    client,
+                    model,
+                    prompt,
+                    system_prompt,
+                    config,
+                    provider,
+                    title_context,
+                    on_retry=retry_auth,
+                )
+            if not isinstance(result, dict):
+                raise ValueError(f"{provider} returned a non-object JSON payload")
+            result["_llm"] = {
+                "provider": provider,
+                "model": model,
+                "degraded": index > 0 or (len(enabled_order) == 1 and len(order) > 1),
+            }
+            return result
         except Exception as exc:
             if isinstance(exc, LLMBudgetExceeded):
                 raise

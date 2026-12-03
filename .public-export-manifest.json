@@ -1,6 +1,6 @@
 {
   "artifact_type": "sanitized-public-export",
-  "candidate_fingerprint": "77d29474145b3704e846557b2e86d5825f5244f62a72300df19e4133d24470ec",
+  "candidate_fingerprint": "9036164dc07fccc7a9c897bde55ad0d3c6b1f3aa057753ae7f2525d6e2079001",
   "entries": [
     {
       "destination": ".github/workflows/public-boundary.yml",
@@ -22,8 +22,8 @@
     },
     {
       "destination": "PUBLIC_EXPORT_POLICY.json",
-      "sha256": "bbb01e3b8aaef4ffb2a61516481793912bb2ac332c39b23fb5cf138ba69af88a",
-      "size": 5702,
+      "sha256": "1d40880e9f4736512c09daba87c4284d8304391fb9263aee472f7337190b5af0",
+      "size": 5615,
       "source": "public/public_export_policy.json"
     },
     {
@@ -64,8 +64,8 @@
     },
     {
       "destination": "industry-radar/cache_manager.py",
-      "sha256": "0cba89d09cc85a0025e2fa01714af2dca1938f22e102764d69657daf272a5259",
-      "size": 18830,
+      "sha256": "766a0eb4347a52bd93226fef775b38e2fc2577a64afa9153bdbf82ddee7d8933",
+      "size": 21752,
       "source": "industry-radar/cache_manager.py"
     },
     {
@@ -94,8 +94,8 @@
     },
     {
       "destination": "industry-radar/evidence_corroboration.py",
-      "sha256": "d6c041aa6490f53fda53e8a94a95cd4696482adce6a844c31996f64e8ccd794c",
-      "size": 44129,
+      "sha256": "be1b05b32e857353e5ba3c9df56d4fed40604a49992f844f8f232fd4df16dfc5",
+      "size": 44097,
       "source": "industry-radar/evidence_corroboration.py"
     },
     {
@@ -118,14 +118,14 @@
     },
     {
       "destination": "industry-radar/import_manual_review.py",
-      "sha256": "e77d0538f0e483fcf012c8f49d5f027e9173c80beea8537c358efe0026d90bdb",
-      "size": 45922,
+      "sha256": "337aeb2d72b8931e975d363e878ccc810dab4426faef0c345c3c25e28755773a",
+      "size": 47955,
       "source": "industry-radar/import_manual_review.py"
     },
     {
       "destination": "industry-radar/ingest.py",
-      "sha256": "1ddc55900d8087f348c8a826f1cdfae7e61a10ca5d7901871ee30513d043e9ed",
-      "size": 26650,
+      "sha256": "b941d95d1562eacdade86e6004194bdec31369973db350d12013a212aa3dcd01",
+      "size": 26755,
       "source": "industry-radar/ingest.py"
     },
     {
@@ -136,26 +136,20 @@
     },
     {
       "destination": "industry-radar/llm_cost_policy.py",
-      "sha256": "3d6e0b745b6e3d87cb105e5e620badd8989561bfe068e5aa1ec3498575f8e50b",
-      "size": 34551,
+      "sha256": "5c6ed04fc1ff3dd09a573c5b3b1da223f810d26cf370b5df82840fec7fca12c8",
+      "size": 34624,
       "source": "industry-radar/llm_cost_policy.py"
     },
     {
       "destination": "industry-radar/llm_router.py",
-      "sha256": "64b7bbdd6fefd60b708dac90fa776efb6f3776b2f2bcde1f5a23a3f31c332ba1",
-      "size": 10359,
+      "sha256": "523206384f1e0657fd391b93f42932636e94290cf99012a5fc541f91952b6e8d",
+      "size": 10930,
       "source": "industry-radar/llm_router.py"
     },
     {
-      "destination": "industry-radar/logger.py",
-      "sha256": "a7e52e23e6bcdbeb9a7750db1a962c39695007d98aa89166f72d0d313b4356eb",
-      "size": 1259,
-      "source": "industry-radar/logger.py"
-    },
-    {
       "destination": "industry-radar/main.py",
-      "sha256": "e4de5ed67dedb3d228f80580c85e782d7b049b538e155b5f20d80352cf8c5ea3",
-      "size": 26328,
+      "sha256": "f00ae7197c2f9319f43476f04e375cfc3a5dcca6c7dd5015717f1c524e1ec227",
+      "size": 26316,
       "source": "industry-radar/main.py"
     },
     {
@@ -172,14 +166,14 @@
     },
     {
       "destination": "industry-radar/official_newsrooms.py",
-      "sha256": "67fe54a3ac2ec6248741f8b1de2f4a1dfdf8be6be831f1ba4f91ee03de8f0d1e",
-      "size": 28797,
+      "sha256": "2238f49f809fd22eb1bb85bfd6459a66e6d8bfa04735202dd531d406f64aebf8",
+      "size": 30638,
       "source": "industry-radar/official_newsrooms.py"
     },
     {
       "destination": "industry-radar/official_space_newsrooms.py",
-      "sha256": "e84da9f389946d0dca36c37c81a02b5e5f1603c7021871be45af65adc38c97dc",
-      "size": 12033,
+      "sha256": "4c6e25106fff70d0f35b214fadc5f1f374c9f4a146ee5d47c9b3729f8d4fae23",
+      "size": 12072,
       "source": "industry-radar/official_space_newsrooms.py"
     },
     {
@@ -196,8 +190,8 @@
     },
     {
       "destination": "industry-radar/pipeline_health.py",
-      "sha256": "055b8f851cf5969544d3a56f9ae61cf02eff9be8ae64a2c887275cdd5e9dff71",
-      "size": 22914,
+      "sha256": "e50300923c9fca6c2ba3224c02b4716c89f889a097c745c1fb6de46787c17097",
+      "size": 23103,
       "source": "industry-radar/pipeline_health.py"
     },
     {
@@ -214,14 +208,14 @@
     },
     {
       "destination": "industry-radar/pipeline_scoring.py",
-      "sha256": "202590240c6cd4cd2e7dcc94f54f304941df877705b4c8d05a4d98fc0060d107",
-      "size": 45646,
+      "sha256": "3764028f01bc1ca9961c00ea78324e907c6771903b0a4be619e5f3d5c60cf16f",
+      "size": 51450,
       "source": "industry-radar/pipeline_scoring.py"
     },
     {
       "destination": "industry-radar/pipeline_selection.py",
-      "sha256": "28b525e80ec510096f9c3a397511493c9e8e85c16f93e49ef86494984e380fe1",
-      "size": 31125,
+      "sha256": "ee28fd906f1d115fd2f1953517f6287be08b33c53073a969df0ca852c410707d",
+      "size": 31254,
       "source": "industry-radar/pipeline_selection.py"
     },
     {
@@ -250,14 +244,14 @@
     },
     {
       "destination": "industry-radar/run_date.py",
-      "sha256": "e80bf98127a4d9770911c7fc9985002395f622465274143502f7925af9ae5fe1",
-      "size": 642,
+      "sha256": "7d89f4c54b917af2101e8200830d1d9a6eba9a4869674ca1a3f30d5cbe904f3c",
+      "size": 1060,
       "source": "industry-radar/run_date.py"
     },
     {
       "destination": "industry-radar/run_llm_eval.py",
-      "sha256": "a774ec923fe26ad8bfaf396dc705181da46d3e6e9928938e4d782ffb9a80cae2",
-      "size": 2392,
+      "sha256": "31f4d4e4d61c4efc39f3471c1eefcc02db543992ea779955d849637d304498ea",
+      "size": 3022,
       "source": "industry-radar/run_llm_eval.py"
     },
     {
@@ -330,5 +324,5 @@
   "policy_version": "public-export-v2-exact",
   "schema_version": 1,
   "source_dirty": false,
-  "source_revision": "c5fe1e67ad13c8a04f38fbe46106659a74215f6f"
+  "source_revision": "4573ef36e2822e5a50646dc34abcf0187b38e9aa"
 }
