@@ -549,7 +549,12 @@ def _fetch_rss_feeds(
 
             for entry in entries:
                 pub_date = _entry_datetime(entry)
-                if pub_date is None or pub_date > now_utc + MAX_FUTURE_SKEW:
+                link = str(_field(entry, "link", "") or "").strip()
+                if (
+                    pub_date is None
+                    or pub_date > now_utc + MAX_FUTURE_SKEW
+                    or not link
+                ):
                     health["quarantined_entries"] += 1
                     continue
 
@@ -565,7 +570,6 @@ def _fetch_rss_feeds(
                 raw_summary = _field(entry, "summary", "")
                 reference_urls = _reference_urls(raw_summary, content)
                 clean_title = _clean_html(raw_title, separator="") or "No Title"
-                link = _field(entry, "link", "") or ""
                 if _is_obvious_consumer_promotion(clean_title, link):
                     health["policy_filtered_entries"] += 1
                     continue

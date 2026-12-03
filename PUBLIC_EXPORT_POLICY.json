@@ -37,7 +37,6 @@
     {"source": "industry-radar/rss_source_state.py", "destination": "industry-radar/rss_source_state.py"},
     {"source": "industry-radar/llm_cost_policy.py", "destination": "industry-radar/llm_cost_policy.py"},
     {"source": "industry-radar/llm_router.py", "destination": "industry-radar/llm_router.py"},
-    {"source": "industry-radar/logger.py", "destination": "industry-radar/logger.py"},
     {"source": "industry-radar/main.py", "destination": "industry-radar/main.py"},
     {"source": "industry-radar/official_newsrooms.py", "destination": "industry-radar/official_newsrooms.py"},
     {"source": "industry-radar/smic_newsroom.py", "destination": "industry-radar/smic_newsroom.py"},

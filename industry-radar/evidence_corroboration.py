@@ -7,6 +7,8 @@ import json
 import re
 from urllib.parse import urlsplit, urlunsplit
 
+from url_identity import canonicalize_article_url
+
 from evidence_milestones import (
     TRADE_TRIGGER_MILESTONES,
     _article_evidence_text,
@@ -209,17 +211,14 @@ def _canonical_evidence_url(value):
         return ""
     if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
         return ""
-    path = parsed.path.rstrip("/") or "/"
-    return urlunsplit(
-        (parsed.scheme.lower(), parsed.netloc.lower(), path, parsed.query, "")
-    )
+    return canonicalize_article_url(value)
 
 
 def _registered_first_party_host_matches(article):
     """Bind a conditional primary claim to its registered feed origin."""
     try:
-        article_host = (urlsplit(str(article.get("link") or "")).hostname or "").lower()
-        feed_host = (urlsplit(str(article.get("feed_url") or "")).hostname or "").lower()
+        article_host = (urlsplit(str(article.get("link") or "")).hostname or "").rstrip(".").lower()
+        feed_host = (urlsplit(str(article.get("feed_url") or "")).hostname or "").rstrip(".").lower()
     except ValueError:
         return False
     article_host = article_host.removeprefix("www.")

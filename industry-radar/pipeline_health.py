@@ -210,20 +210,24 @@ def validate_rss_health(
         if type(value) is not int or value < 0:
             raise ValueError(f"{name} must be a non-negative integer")
 
+    def _has_entries(item):
+        return (
+            int(
+                item.get("total_entries")
+                if item.get("total_entries") is not None
+                else item.get("fresh_entries")
+                or 0
+            )
+            > 0
+        )
+
     failed = [item for item in health if item.get("status") == "failed"]
     degraded = [item for item in health if item.get("status") == "degraded"]
     healthy = [item for item in health if item.get("status") == "healthy"]
     available = [
         item
         for item in health
-        if item.get("status") != "failed"
-        and int(
-            item.get("total_entries")
-            if item.get("total_entries") is not None
-            else item.get("fresh_entries")
-            or 0
-        )
-        > 0
+        if item.get("status") != "failed" and _has_entries(item)
     ]
     fresh = [
         item
@@ -264,7 +268,9 @@ def validate_rss_health(
         item for item in health if item.get("source_tier") in {"T0", "T1"}
     ]
     primary_available = [
-        item for item in primary if item.get("status") != "failed"
+        item
+        for item in primary
+        if item.get("status") != "failed" and _has_entries(item)
     ]
     primary_failed = [
         item for item in primary if item.get("status") == "failed"
@@ -345,7 +351,9 @@ def validate_rss_health(
             if domain in (item.get("source_domains") or [])
         ]
         available_sources = [
-            item for item in domain_sources if item.get("status") != "failed"
+            item
+            for item in domain_sources
+            if item.get("status") != "failed" and _has_entries(item)
         ]
         current_sources = []
         for item in available_sources:

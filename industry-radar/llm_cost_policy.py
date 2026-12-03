@@ -419,11 +419,9 @@ class LLMCostRun:
             ):
                 self._metrics["budget_blocked_count"] += 1
                 raise LLMBudgetExceeded("LLM per-run API call budget exhausted")
-        if not self._reserve_daily_call(provider, operation):
-            with self._lock:
+            if not self._reserve_daily_call(provider, operation):
                 self._metrics["budget_blocked_count"] += 1
-            raise LLMBudgetExceeded("LLM daily CNY budget exhausted")
-        with self._lock:
+                raise LLMBudgetExceeded("LLM daily CNY budget exhausted")
             self._metrics["api_call_count"] += 1
             self._metrics["estimated_cost_cny"] = round(
                 self._metrics["estimated_cost_cny"]
@@ -470,7 +468,7 @@ class LLMCostRun:
 
 
 _ACTIVE_RUN = None
-_ACTIVE_LOCK = threading.Lock()
+_ACTIVE_LOCK = threading.RLock()
 
 
 def _resolve_run_identity(explicit, environ, primary_name, legacy_name, default):
@@ -549,11 +547,11 @@ def active_run(config=None):
     global _ACTIVE_RUN
     with _ACTIVE_LOCK:
         current = _ACTIVE_RUN
-    if current is None:
-        if config is None:
-            raise RuntimeError("LLM cost run has not been initialized")
-        current = start_run(config)
-    return current
+        if current is None:
+            if config is None:
+                raise RuntimeError("LLM cost run has not been initialized")
+            current = start_run(config)
+        return current
 
 
 def reset_active_run():
@@ -658,14 +656,15 @@ _INTERACTIVE_REVIEW_TEXT_LIMIT = 4000
 _INTERACTIVE_REVIEW_TEXT_TAIL = 800
 
 
-def _bounded_interactive_review_text(text):
+def bounded_interactive_review_text(text):
     """Bound the interactive review body while keeping head and tail.
 
     The API scoring path caps article content at 3,000 characters; the
     interactive path must not transport unbounded feed bodies either (one
     51,754-character article dominated a worker's batch load on
     2026-11-18).  Head and tail keep the lede and the closing milestone
-    wording that the scoring rubric keys on.
+    wording that the scoring rubric keys on.  Session and import validators
+    must accept exactly this derivation as the review_text transport.
     """
     trimmed = str(text or "").strip()
     if len(trimmed) <= _INTERACTIVE_REVIEW_TEXT_LIMIT:
@@ -706,10 +705,10 @@ def write_manual_review_bundle(
         summary = str(article.get("summary") or "")
         if content.strip():
             content_basis = "feed_body"
-            review_text = _bounded_interactive_review_text(content)
+            review_text = bounded_interactive_review_text(content)
         elif summary.strip():
             content_basis = "summary_only"
-            review_text = _bounded_interactive_review_text(summary)
+            review_text = bounded_interactive_review_text(summary)
         else:
             raise ValueError(
                 f"manual review article {semantic_key} has no auditable review text"

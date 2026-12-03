@@ -1,5 +1,7 @@
+import copy
 import os
 import json
+import threading
 import time
 import hashlib
 from functools import lru_cache
@@ -306,9 +308,9 @@ def _prune_cache(cache_data, *, now=None, reachable_identity=None):
                 entry_prompt = str(value.get("prompt_version") or "")
                 entry_rules = str(value.get("rules_sha256") or "")
                 if (
-                    entry_prompt
-                    and entry_rules
-                    and (entry_prompt, entry_rules) != (current_prompt, current_rules)
+                    not entry_prompt
+                    or not entry_rules
+                    or (entry_prompt, entry_rules) != (current_prompt, current_rules)
                 ):
                     try:
                         age = current_time - float(value.get("timestamp", 0.0))
@@ -342,38 +344,83 @@ def _prune_cache(cache_data, *, now=None, reachable_identity=None):
     return expired, 0
 
 
+def _read_existing_cache_dict(target_path):
+    if not os.path.exists(target_path):
+        return {}
+    try:
+        with open(target_path, "r", encoding="utf-8") as handle:
+            payload = json.load(handle)
+        return payload if isinstance(payload, dict) else {}
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return {}
+
+
+_STAT_CACHE_LOCK = threading.RLock()
+_STAT_CACHE: dict[str, tuple[tuple[int, int, int], object, dict]] = {}
+_MAX_STAT_CACHE_ENTRIES = 8
+
+
 def load_cache():
-    if os.path.exists(CACHE_FILE):
+    target_path = os.path.abspath(CACHE_FILE)
+    if os.path.exists(target_path):
         try:
-            with open(CACHE_FILE, 'r', encoding='utf-8') as f:
-                cache_data = json.load(f)
-                
-            expired, overflow = _prune_cache(
-                cache_data, reachable_identity=_current_reachable_identity()
-            )
-            if expired:
-                print(f"Pruned {expired} expired cache entries.", flush=True)
-            if overflow:
-                print(
-                    f"Pruned {overflow} cache entries to maintain max size.",
-                    flush=True,
+            with _locked_cache_file(target_path):
+                stat_result = os.stat(target_path)
+                file_sig = (
+                    int(stat_result.st_ino),
+                    int(stat_result.st_size),
+                    int(stat_result.st_mtime_ns),
                 )
-                
-            return cache_data
+                reachable_identity = _current_reachable_identity()
+                with _STAT_CACHE_LOCK:
+                    cached = _STAT_CACHE.get(target_path)
+                    if (
+                        cached is not None
+                        and cached[0] == file_sig
+                        and cached[1] == reachable_identity
+                    ):
+                        return copy.deepcopy(cached[2])
+
+                with open(target_path, "r", encoding="utf-8") as f:
+                    cache_data = json.load(f)
+
+                expired, overflow = _prune_cache(
+                    cache_data, reachable_identity=reachable_identity
+                )
+                if expired:
+                    print(f"Pruned {expired} expired cache entries.", flush=True)
+                if overflow:
+                    print(
+                        f"Pruned {overflow} cache entries to maintain max size.",
+                        flush=True,
+                    )
+                with _STAT_CACHE_LOCK:
+                    if len(_STAT_CACHE) >= _MAX_STAT_CACHE_ENTRIES:
+                        _STAT_CACHE.clear()
+                    _STAT_CACHE[target_path] = (
+                        file_sig,
+                        reachable_identity,
+                        copy.deepcopy(cache_data),
+                    )
+                return cache_data
         except Exception as e:
             print(f"Error loading cache: {e}. Starting with empty cache.", flush=True)
             return {}
+    with _STAT_CACHE_LOCK:
+        _STAT_CACHE.pop(target_path, None)
     return {}
 
 
 def load_priority_display_cache():
     """Load display-only cache entries; malformed entries are cache misses."""
 
-    if not os.path.exists(PRIORITY_DISPLAY_CACHE_FILE):
+    target_path = os.path.abspath(PRIORITY_DISPLAY_CACHE_FILE)
+    if not os.path.exists(target_path):
         return {}
     try:
-        with open(PRIORITY_DISPLAY_CACHE_FILE, "r", encoding="utf-8") as handle:
-            cache_data = json.load(handle)
+        with _locked_cache_file(target_path):
+            with open(target_path, "r", encoding="utf-8") as handle:
+                cache_data = json.load(handle)
     except (OSError, UnicodeError, json.JSONDecodeError) as error:
         print(
             f"Error loading priority display cache: {error}. Starting empty.",
@@ -405,7 +452,9 @@ def save_priority_display_cache(cache_data):
         raise ValueError("priority display cache must be an object")
     target_path = os.path.abspath(PRIORITY_DISPLAY_CACHE_FILE)
     with _locked_cache_file(target_path):
-        _write_json_atomic(target_path, cache_data)
+        merged = _read_existing_cache_dict(target_path)
+        merged.update(cache_data)
+        _write_json_atomic(target_path, merged)
 
 
 def save_cache(cache_data):
@@ -414,32 +463,42 @@ def save_cache(cache_data):
     for key, value in cache_data.items():
         if isinstance(value, dict) and "timestamp" not in value:
             value["timestamp"] = current_time
-    expired, overflow = _prune_cache(
-        cache_data,
-        now=current_time,
-        reachable_identity=_current_reachable_identity(),
-    )
-    if expired or overflow:
-        print(
-            f"Pruned cache before save: expired={expired}, overflow={overflow}.",
-            flush=True,
-        )
+    reachable_identity = _current_reachable_identity()
 
     target_path = os.path.abspath(CACHE_FILE)
     try:
         with _locked_cache_file(target_path):
-            _write_json_atomic(target_path, cache_data)
+            merged = _read_existing_cache_dict(target_path)
+            merged.update(cache_data)
+            expired, overflow = _prune_cache(
+                merged,
+                now=current_time,
+                reachable_identity=reachable_identity,
+            )
+            if expired or overflow:
+                print(
+                    f"Pruned cache during save: expired={expired}, overflow={overflow}.",
+                    flush=True,
+                )
+            _write_json_atomic(target_path, merged)
+            with _STAT_CACHE_LOCK:
+                _STAT_CACHE.pop(target_path, None)
     except Exception as e:
         print(f"Error saving cache: {e}", flush=True)
 
 
-def merge_verified_cache_entries(entries):
+def merge_verified_cache_entries(entries, *, existing_entry_blocks=None):
     """Atomically merge importer-verified scores into the content cache.
 
     Manual-review imports run after the interactive capture has paused.  A
     locked read/modify/write prevents a concurrent legitimate cache writer from
     being lost.  An exact semantic identity is immutable: conflicting scores
-    fail closed rather than using whichever import happened last.
+    fail closed rather than using whichever import happened last.  Revoked
+    entries never block.  When ``existing_entry_blocks(key, entry)`` is
+    given, a stored entry it votes not to block (for example a certified
+    manual entry whose evidence chain can no longer be revalidated, which
+    the reuse gate would refuse anyway) is superseded by the fresh
+    validated entry instead of colliding.
     """
 
     if not isinstance(entries, dict) or any(
@@ -450,6 +509,8 @@ def merge_verified_cache_entries(entries):
         for key, value in entries.items()
     ):
         raise ValueError("verified cache entries are malformed")
+    if not entries:
+        return
     target_path = os.path.abspath(CACHE_FILE)
     with _locked_cache_file(target_path):
         if os.path.exists(target_path):
@@ -465,13 +526,20 @@ def merge_verified_cache_entries(entries):
         else:
             cache_data = {}
 
+        def _existing_blocks(key, existing):
+            if is_revoked_manual_score(existing):
+                return False
+            if existing_entry_blocks is None:
+                return True
+            return bool(existing_entry_blocks(key, existing))
+
         for key, entry in entries.items():
             if is_revoked_manual_score(entry):
                 raise RuntimeError("Cannot import revoked manual review score " + key)
             existing = cache_data.get(key)
             if isinstance(existing, dict) and existing.get(
                 "score_data"
-            ) != entry.get("score_data") and not is_revoked_manual_score(existing):
+            ) != entry.get("score_data") and _existing_blocks(key, existing):
                 raise RuntimeError(
                     "Conflicting validated scores for semantic cache key " + key
                 )
@@ -487,3 +555,5 @@ def merge_verified_cache_entries(entries):
             reachable_identity=identity if all(identity) else None,
         )
         _write_json_atomic(target_path, cache_data, allow_nan=False)
+        with _STAT_CACHE_LOCK:
+            _STAT_CACHE.pop(target_path, None)

@@ -11,6 +11,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, time as datetime_time, timedelta, timezone
 import json
+import threading
 import time
 from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo
@@ -539,16 +540,55 @@ def _health(url):
     }
 
 
-def _fetch_one(entry, *, now, hours_back, session, timeout, max_workers):
+def _make_thread_session(referer=None):
+    created = cloudscraper.create_scraper(
+        browser={"browser": "chrome", "platform": "darwin", "mobile": False}
+    )
+    if hasattr(created, "headers") and isinstance(created.headers, dict):
+        headers = {
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+        }
+        if referer:
+            headers["Referer"] = referer
+        created.headers.update(headers)
+    return created
+
+
+def _fetch_one(
+    entry,
+    *,
+    now,
+    hours_back,
+    session,
+    timeout,
+    max_workers,
+    session_factory=None,
+):
     source_id = str(entry.get("id") or "")
+    referer = (
+        "https://investors.modernatx.com/"
+        if source_id == "moderna_newsroom"
+        else None
+    )
+
+    def current_session():
+        if session is not None:
+            return session
+        return (
+            session_factory(referer)
+            if session_factory is not None
+            else _make_thread_session(referer)
+        )
+
+    active_session = current_session()
     if source_id == "smic_newsroom":
         from smic_newsroom import fetch_smic_newsroom
         return fetch_smic_newsroom(entry, now=now, hours_back=hours_back,
-                                   session=session, timeout=timeout)
+                                   session=active_session, timeout=timeout)
     if source_id == "qualcomm_newsroom":
         from qualcomm_newsroom import fetch_qualcomm_newsroom
         return fetch_qualcomm_newsroom(entry, now=now, hours_back=hours_back,
-                                       session=session, timeout=timeout)
+                                       session=active_session, timeout=timeout)
     sitemap_url = str(entry.get("url") or "")
     expected_url = {
         "moderna_newsroom": MODERNA_SITEMAP_URL,
@@ -562,7 +602,7 @@ def _fetch_one(entry, *, now, hours_back, session, timeout, max_workers):
     started = time.perf_counter()
     health = _health(sitemap_url)
     try:
-        response = session.get(sitemap_url, timeout=timeout)
+        response = active_session.get(sitemap_url, timeout=timeout)
         _require_exact_final_url(
             response,
             sitemap_url,
@@ -579,12 +619,12 @@ def _fetch_one(entry, *, now, hours_back, session, timeout, max_workers):
             # unavailable; a homepage 403 must not abort this recovery path.
             try:
                 discovery_binding_url = _moderna_discovery_binding(
-                    session,
+                    active_session,
                     timeout=timeout,
                 )
             except OfficialNewsroomError:
                 discovery_binding_url = ""
-            response = session.get(sitemap_url, timeout=timeout)
+            response = active_session.get(sitemap_url, timeout=timeout)
             _require_exact_final_url(
                 response,
                 sitemap_url,
@@ -601,11 +641,11 @@ def _fetch_one(entry, *, now, hours_back, session, timeout, max_workers):
             # remain subject to strict Moderna canonical/title/date checks.
             if not discovery_binding_url:
                 discovery_binding_url = _moderna_discovery_binding(
-                    session,
+                    active_session,
                     timeout=timeout,
                 )
             discovery = _response_text(
-                session.get(MODERNA_EMBEDDED_FEED_URL, timeout=timeout)
+                active_session.get(MODERNA_EMBEDDED_FEED_URL, timeout=timeout)
             )
             candidates, total_entries = _moderna_embedded_candidates(
                 discovery, cutoff_date=cutoff_date
@@ -639,7 +679,8 @@ def _fetch_one(entry, *, now, hours_back, session, timeout, max_workers):
         def fetch_detail(candidate):
             url = candidate[0]
             expected_title = candidate[2] if len(candidate) > 2 else None
-            detail_response = session.get(url, timeout=timeout)
+            detail_session = current_session()
+            detail_response = detail_session.get(url, timeout=timeout)
             _require_article_final_url(
                 detail_response,
                 url,
@@ -682,11 +723,12 @@ def _fetch_one(entry, *, now, hours_back, session, timeout, max_workers):
         newest = None
         for article in parsed:
             published = date_parser.isoparse(article["published_at"])
-            newest = published if newest is None else max(newest, published)
             if published > now + MAX_FUTURE_SKEW:
                 quarantined.append(f"{article['link']}: future publication time")
-            elif published >= cutoff:
-                recent.append(article)
+            else:
+                newest = published if newest is None else max(newest, published)
+                if published >= cutoff:
+                    recent.append(article)
         health["fresh_entries"] = len(recent)
         health["fresh"] = bool(recent)
         health["quarantined_entries"] = len(quarantined)
@@ -719,38 +761,59 @@ def fetch_official_newsrooms(
 ):
     """Fetch exact audited official newsroom entries in registry order."""
     now = now.astimezone(timezone.utc)
-    session = session or cloudscraper.create_scraper(
-        browser={"browser": "chrome", "platform": "darwin", "mobile": False}
-    )
-    if hasattr(session, "headers"):
-        session.headers.update(
-            {
-                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-                "Referer": "https://investors.modernatx.com/",
-            }
-        )
-    articles = []
-    health = []
-    for entry in entries:
+    thread_state = threading.local()
+
+    def session_factory(referer):
+        sessions = getattr(thread_state, "sessions", None)
+        if sessions is None:
+            sessions = {}
+            thread_state.sessions = sessions
+        key = referer or ""
+        if key not in sessions:
+            sessions[key] = _make_thread_session(referer)
+        return sessions[key]
+
+    def run_entry(entry):
         try:
-            local_articles, local_health = _fetch_one(
+            return _fetch_one(
                 entry,
                 now=now,
                 hours_back=hours_back,
                 session=session,
                 timeout=request_timeout,
                 max_workers=max_workers,
+                session_factory=session_factory,
             )
         except Exception as error:
             # One misconfigured or unsupported registry row (or an adapter
             # raising before its own try block) must fail alone and leave a
             # health record, not abort the whole official sweep.
-            local_articles = []
             local_health = _health(str(entry.get("url") or ""))
             local_health["status"] = "failed"
             local_health["error"] = f"{type(error).__name__}: {error}"
-        articles.extend(local_articles)
-        health.append(local_health)
+            return [], local_health
+
+    articles = []
+    health = []
+    if session is None and len(entries) > 1 and max_workers > 1:
+        ordered_results = [None] * len(entries)
+        with ThreadPoolExecutor(
+            max_workers=min(max_workers, len(entries))
+        ) as executor:
+            futures = {
+                executor.submit(run_entry, entry): idx
+                for idx, entry in enumerate(entries)
+            }
+            for future in as_completed(futures):
+                ordered_results[futures[future]] = future.result()
+        for local_articles, local_health in ordered_results:
+            articles.extend(local_articles)
+            health.append(local_health)
+    else:
+        for entry in entries:
+            local_articles, local_health = run_entry(entry)
+            articles.extend(local_articles)
+            health.append(local_health)
     articles.sort(
         key=lambda item: (item.get("published_at", ""), item.get("link", "")),
         reverse=True,

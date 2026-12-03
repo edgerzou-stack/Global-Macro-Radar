@@ -293,18 +293,18 @@ def fetch_official_space_newsrooms(
                 raise OfficialSpaceNewsroomError(
                     "SpaceX endpoint contained no verified issuer updates"
                 )
-            newest = max(
-                datetime.fromisoformat(item["published_at"]) for item in parsed
-            )
-            health["newest_published_at"] = newest.isoformat()
+            newest = None
             cutoff = now - timedelta(hours=hours_back)
             recent = []
             for article in parsed:
                 published = datetime.fromisoformat(article["published_at"])
                 if published > now + MAX_FUTURE_SKEW:
                     quarantine.append(f"{article['link']}: future publication time")
-                elif published >= cutoff:
-                    recent.append(article)
+                else:
+                    newest = published if newest is None else max(newest, published)
+                    if published >= cutoff:
+                        recent.append(article)
+            health["newest_published_at"] = newest.isoformat() if newest else None
             health["fresh_entries"] = len(recent)
             health["fresh"] = bool(recent)
             health["quarantined_entries"] = len(quarantine)

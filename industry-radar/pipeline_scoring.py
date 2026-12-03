@@ -131,30 +131,51 @@ def scoring_prompt_identity():
     return f"{SCORING_PROMPT_VERSION}:{SCORING_PROMPT_SHA256}"
 
 
-def semantic_cache_key(article, config):
-    from score import SCORING_PROMPT_VERSION
-
+def semantic_cache_key(
+    article,
+    config,
+    *,
+    cache_config=None,
+    prompt_identity=None,
+    rules_sha256=None,
+):
     return build_semantic_cache_key(
         article,
-        scoring_cache_config(config),
-        scoring_prompt_identity(),
-        scoring_rules_sha256(),
+        cache_config if cache_config is not None else scoring_cache_config(config),
+        prompt_identity if prompt_identity is not None else scoring_prompt_identity(),
+        rules_sha256 if rules_sha256 is not None else scoring_rules_sha256(),
     )
 
 
-def compatible_semantic_cache_keys(article, config):
+def compatible_semantic_cache_keys(
+    article,
+    config,
+    *,
+    cache_config=None,
+    prompt_identity=None,
+    compatible_rules=None,
+):
     """Yield the exact cache identities that are safe to reuse for ``article``."""
 
-    prompt_identity = scoring_prompt_identity()
-    cache_config = scoring_cache_config(config)
+    resolved_prompt_identity = (
+        prompt_identity if prompt_identity is not None else scoring_prompt_identity()
+    )
+    resolved_cache_config = (
+        cache_config if cache_config is not None else scoring_cache_config(config)
+    )
+    resolved_rules = (
+        compatible_rules
+        if compatible_rules is not None
+        else compatible_scoring_rules_sha256()
+    )
     return tuple(
         build_semantic_cache_key(
             article,
-            cache_config,
-            prompt_identity,
+            resolved_cache_config,
+            resolved_prompt_identity,
             rule_hash,
         )
-        for rule_hash in compatible_scoring_rules_sha256()
+        for rule_hash in resolved_rules
     )
 
 
@@ -235,12 +256,47 @@ def validate_scoring_configuration(config):
     return identities
 
 
-def _find_cached_article_entry(cache_data, article, config):
+def _find_cached_article_entry(
+    cache_data,
+    article,
+    config,
+    *,
+    cache_config=None,
+    prompt_identity=None,
+    rules_sha256=None,
+    compatible_rules=None,
+    provider_identities=None,
+):
     from score import SCORING_PROMPT_VERSION
 
+    resolved_cache_config = (
+        cache_config if cache_config is not None else scoring_cache_config(config)
+    )
+    resolved_prompt_identity = (
+        prompt_identity if prompt_identity is not None else scoring_prompt_identity()
+    )
+    resolved_rules_sha256 = (
+        rules_sha256 if rules_sha256 is not None else scoring_rules_sha256()
+    )
+    resolved_compatible_rules = (
+        compatible_rules
+        if compatible_rules is not None
+        else compatible_scoring_rules_sha256()
+    )
+    resolved_identities = (
+        provider_identities
+        if provider_identities is not None
+        else configured_scoring_identities(config, require_credentials=False)
+    )
     for semantic_key, rule_hash in zip(
-        compatible_semantic_cache_keys(article, config),
-        compatible_scoring_rules_sha256(),
+        compatible_semantic_cache_keys(
+            article,
+            config,
+            cache_config=resolved_cache_config,
+            prompt_identity=resolved_prompt_identity,
+            compatible_rules=resolved_compatible_rules,
+        ),
+        resolved_compatible_rules,
     ):
         semantic_entry = cache_data.get(semantic_key)
         score_data = get_cached_score(semantic_entry, semantic_key)
@@ -262,13 +318,10 @@ def _find_cached_article_entry(cache_data, article, config):
             return score_data, semantic_key, verified_provenance
     # Provider keys do not include deterministic rules.  Migrate only entries
     # with an explicit current-rule identity, never unidentified/older scores.
-    for provider, model in configured_scoring_identities(
-        config,
-        require_credentials=False,
-    ):
+    for provider, model in resolved_identities:
         cache_key = build_cache_key(
             article,
-            scoring_cache_config(config),
+            resolved_cache_config,
             SCORING_PROMPT_VERSION,
             provider,
             model,
@@ -276,7 +329,7 @@ def _find_cached_article_entry(cache_data, article, config):
         entry = cache_data.get(cache_key)
         if (
             not isinstance(entry, dict)
-            or entry.get("rules_sha256") != scoring_rules_sha256()
+            or entry.get("rules_sha256") != resolved_rules_sha256
             or "manual_review_provenance" in entry
         ):
             continue
@@ -436,11 +489,24 @@ def store_article_score(
     article,
     score_data,
     config,
+    *,
+    cache_config=None,
+    prompt_identity=None,
+    rules_sha256=None,
+    provider_identities=None,
     **extra,
 ):
-    from score import SCORING_PROMPT_VERSION
-
-    identities = configured_scoring_identities(config, require_credentials=False)
+    resolved_rules_sha256 = (
+        rules_sha256 if rules_sha256 is not None else scoring_rules_sha256()
+    )
+    resolved_prompt_identity = (
+        prompt_identity if prompt_identity is not None else scoring_prompt_identity()
+    )
+    identities = (
+        provider_identities
+        if provider_identities is not None
+        else configured_scoring_identities(config, require_credentials=False)
+    )
     provider = (
         score_data.get("llm_provider")
         if isinstance(score_data, dict)
@@ -453,10 +519,16 @@ def store_article_score(
     )
     if not provider or not model:
         provider = str(extra.pop("provenance_provider", "deterministic"))
-        model = str(extra.pop("provenance_model", scoring_rules_sha256()))
+        model = str(extra.pop("provenance_model", resolved_rules_sha256))
         if provider != "deterministic" and identities:
             provider, model = identities[0]
-    cache_key = semantic_cache_key(article, config)
+    cache_key = semantic_cache_key(
+        article,
+        config,
+        cache_config=cache_config,
+        prompt_identity=resolved_prompt_identity,
+        rules_sha256=resolved_rules_sha256,
+    )
     cache_data[cache_key] = make_cache_entry(
         cache_key,
         score_data,
@@ -465,8 +537,8 @@ def store_article_score(
         provider=provider,
         model=model,
         semantic_cache_key=cache_key,
-        rules_sha256=scoring_rules_sha256(),
-        prompt_version=scoring_prompt_identity(),
+        rules_sha256=resolved_rules_sha256,
+        prompt_version=resolved_prompt_identity,
         **extra,
     )
     article["_cache_key"] = cache_key
@@ -486,7 +558,12 @@ def run_validated_batch(batch, config, scorer, attempts=2, *, preauthorize=False
                     f"{getattr(scorer, '__name__', 'validated_batch')}:{len(batch)}",
                 )
                 controller.mark_next_router_call_preauthorized()
-            payload = scorer(batch, config)
+                try:
+                    payload = scorer(batch, config)
+                finally:
+                    controller.consume_router_preauthorization()
+            else:
+                payload = scorer(batch, config)
             results = (
                 payload.get("results")
                 if isinstance(payload, dict)
@@ -639,6 +716,9 @@ def _assign_unscored_placeholder(
     reason,
     reason_code,
     resolution=UNSCORED_RESOLUTION,
+    cache_config=None,
+    prompt_identity=None,
+    rules_sha256=None,
 ):
     """Attach one audited placeholder contract across every deferred branch."""
     if reason_code not in UNSCORED_REASON_CODES:
@@ -661,7 +741,13 @@ def _assign_unscored_placeholder(
     article["score_data"] = score
     article["_score_cache_hit"] = False
     article["_score_resolution"] = resolution
-    article["_cache_key"] = semantic_cache_key(article, config)
+    article["_cache_key"] = semantic_cache_key(
+        article,
+        config,
+        cache_config=cache_config,
+        prompt_identity=prompt_identity,
+        rules_sha256=rules_sha256,
+    )
     return score
 
 
@@ -673,8 +759,20 @@ def _emit_validated_scoring_batch(
     config,
     capture_article_count,
     capture_input_sha256,
+    cache_config=None,
+    prompt_identity=None,
+    rules_sha256=None,
 ):
     """Persist one validated provider batch as run-local audit evidence."""
+    resolved_cache_config = (
+        cache_config if cache_config is not None else scoring_cache_config(config)
+    )
+    resolved_prompt_identity = (
+        prompt_identity if prompt_identity is not None else scoring_prompt_identity()
+    )
+    resolved_rules_sha256 = (
+        rules_sha256 if rules_sha256 is not None else scoring_rules_sha256()
+    )
     snapshot = controller.snapshot()
     batch_payload = {
         "schema_version": 1,
@@ -687,10 +785,10 @@ def _emit_validated_scoring_batch(
         "capture_input_sha256": capture_input_sha256,
         "policy_sha256": snapshot["policy_sha256"],
         "scoring_config_sha256": hashlib.sha256(
-            _canonical_json(scoring_cache_config(config)).encode("utf-8")
+            _canonical_json(resolved_cache_config).encode("utf-8")
         ).hexdigest(),
-        "prompt_identity": scoring_prompt_identity(),
-        "rules_sha256": scoring_rules_sha256(),
+        "prompt_identity": resolved_prompt_identity,
+        "rules_sha256": resolved_rules_sha256,
         "validated_score_count": len(batch),
         "results": [
             {
@@ -698,7 +796,13 @@ def _emit_validated_scoring_batch(
                 "link": article.get("link"),
                 "source": article.get("source"),
                 "source_tier": article.get("source_tier"),
-                "semantic_input_sha256": semantic_cache_key(article, config),
+                "semantic_input_sha256": semantic_cache_key(
+                    article,
+                    config,
+                    cache_config=resolved_cache_config,
+                    prompt_identity=resolved_prompt_identity,
+                    rules_sha256=resolved_rules_sha256,
+                ),
                 "score_data": article["score_data"],
             }
             for article in batch
@@ -718,8 +822,35 @@ def _emit_validated_scoring_batch(
     ).append(str(batch_path.resolve()))
 
 
-def _persist_interactive_manual_review(scored_articles, *, config, controller):
+def _persist_interactive_manual_review(
+    scored_articles,
+    *,
+    config,
+    controller,
+    cache_config=None,
+    prompt_identity=None,
+    rules_sha256=None,
+):
     """Write reuse manifest, base scores, manual review request, and empty-review receipt."""
+    resolved_cache_config = (
+        cache_config if cache_config is not None else scoring_cache_config(config)
+    )
+    resolved_prompt_identity = (
+        prompt_identity if prompt_identity is not None else scoring_prompt_identity()
+    )
+    resolved_rules_sha256 = (
+        rules_sha256 if rules_sha256 is not None else scoring_rules_sha256()
+    )
+
+    def _key_for(item):
+        return semantic_cache_key(
+            item,
+            config,
+            cache_config=resolved_cache_config,
+            prompt_identity=resolved_prompt_identity,
+            rules_sha256=resolved_rules_sha256,
+        )
+
     runtime = config.setdefault("_runtime", {})
     reuse_items = []
     for article in scored_articles:
@@ -734,9 +865,7 @@ def _persist_interactive_manual_review(scored_articles, *, config, controller):
                     _canonical_json(article.get("score_data")).encode("utf-8")
                 ).hexdigest(),
                 **provenance,
-                "resolved_base_semantic_input_sha256": semantic_cache_key(
-                    article, config
-                ),
+                "resolved_base_semantic_input_sha256": _key_for(article),
             }
         )
     reuse_items.sort(key=lambda item: item["resolved_base_semantic_input_sha256"])
@@ -770,9 +899,9 @@ def _persist_interactive_manual_review(scored_articles, *, config, controller):
                 if article.get("_score_resolution") == "manual"
             ],
             config=config,
-            prompt_version=scoring_prompt_identity(),
-            rules_sha256=scoring_rules_sha256(),
-            semantic_key_for=lambda item: semantic_cache_key(item, config),
+            prompt_version=resolved_prompt_identity,
+            rules_sha256=resolved_rules_sha256,
+            semantic_key_for=_key_for,
             controller=controller,
         )
         return
@@ -800,8 +929,8 @@ def _persist_interactive_manual_review(scored_articles, *, config, controller):
         base_path,
         complete,
         config=config,
-        prompt_version=scoring_prompt_identity(),
-        rules_sha256=scoring_rules_sha256(),
+        prompt_version=resolved_prompt_identity,
+        rules_sha256=resolved_rules_sha256,
         rss_fixture_path=rss_fixture_path,
         controller=controller,
     )
@@ -812,9 +941,9 @@ def _persist_interactive_manual_review(scored_articles, *, config, controller):
         request_path,
         manual_articles,
         config=config,
-        prompt_version=scoring_prompt_identity(),
-        rules_sha256=scoring_rules_sha256(),
-        semantic_key_for=lambda item: semantic_cache_key(item, config),
+        prompt_version=resolved_prompt_identity,
+        rules_sha256=resolved_rules_sha256,
+        semantic_key_for=_key_for,
         controller=controller,
         rss_fixture_path=rss_fixture_path,
         base_scores_path=base_path,
@@ -867,6 +996,14 @@ def score_articles_pipeline(articles, config):
     # callers still get a controller lazily through ``active_run(config)``.
     controller = active_run(config)
     validate_scoring_configuration(config)
+    run_cache_config = scoring_cache_config(config)
+    run_prompt_identity = scoring_prompt_identity()
+    run_rules_sha256 = scoring_rules_sha256()
+    run_compatible_rules = compatible_scoring_rules_sha256()
+    run_provider_identities = configured_scoring_identities(
+        config,
+        require_credentials=False,
+    )
     cache_data = load_cache()
     scored_articles = []
     new_articles = []
@@ -933,6 +1070,11 @@ def score_articles_pipeline(articles, config):
             cache_data,
             article,
             config,
+            cache_config=run_cache_config,
+            prompt_identity=run_prompt_identity,
+            rules_sha256=run_rules_sha256,
+            compatible_rules=run_compatible_rules,
+            provider_identities=run_provider_identities,
         )
         if score is None:
             controller.increment("cache_miss_count")
@@ -954,7 +1096,13 @@ def score_articles_pipeline(articles, config):
         article["score_data"] = score
         article["_score_cache_hit"] = True
         article["_score_resolution"] = "cache"
-        semantic_key = semantic_cache_key(article, config)
+        semantic_key = semantic_cache_key(
+            article,
+            config,
+            cache_config=run_cache_config,
+            prompt_identity=run_prompt_identity,
+            rules_sha256=run_rules_sha256,
+        )
         article["_cache_key"] = semantic_key
         cache_entry = cache_data.get(cache_key)
         if provenance is not None:
@@ -974,8 +1122,8 @@ def score_articles_pipeline(articles, config):
                 provider=cache_entry.get("provider", "legacy"),
                 model=cache_entry.get("model", "legacy"),
                 semantic_cache_key=semantic_key,
-                rules_sha256=scoring_rules_sha256(),
-                prompt_version=scoring_prompt_identity(),
+                rules_sha256=run_rules_sha256,
+                prompt_version=run_prompt_identity,
             )
             updates += 1
         cached_deep_dive = cache_entry.get("deep_dive")
@@ -1078,8 +1226,12 @@ def score_articles_pipeline(articles, config):
                 article,
                 score,
                 config,
+                cache_config=run_cache_config,
+                prompt_identity=run_prompt_identity,
+                rules_sha256=run_rules_sha256,
+                provider_identities=run_provider_identities,
                 provenance_provider="deterministic",
-                provenance_model=scoring_rules_sha256(),
+                provenance_model=run_rules_sha256,
             )
             controller.increment("deterministic_count")
             config.setdefault("_runtime", {}).setdefault(
@@ -1110,8 +1262,12 @@ def score_articles_pipeline(articles, config):
             article,
             score,
             config,
+            cache_config=run_cache_config,
+            prompt_identity=run_prompt_identity,
+            rules_sha256=run_rules_sha256,
+            provider_identities=run_provider_identities,
             provenance_provider="deterministic",
-            provenance_model=scoring_rules_sha256(),
+            provenance_model=run_rules_sha256,
         )
         controller.increment("deterministic_count")
         updates += 1
@@ -1120,7 +1276,13 @@ def score_articles_pipeline(articles, config):
     deferred = []
     if policy.api_enabled and controller.has_initial_api_capacity():
         article_by_key = {
-            semantic_cache_key(article, config): article
+            semantic_cache_key(
+                article,
+                config,
+                cache_config=run_cache_config,
+                prompt_identity=run_prompt_identity,
+                rules_sha256=run_rules_sha256,
+            ): article
             for article in review_candidates
         }
         admitted_keys, blocked_keys = controller.admit_articles(article_by_key)
@@ -1155,6 +1317,9 @@ def score_articles_pipeline(articles, config):
                 if interactive_pending
                 else UNSCORED_RESOLUTION
             ),
+            cache_config=run_cache_config,
+            prompt_identity=run_prompt_identity,
+            rules_sha256=run_rules_sha256,
         )
         scored_articles.append(article)
 
@@ -1188,6 +1353,9 @@ def score_articles_pipeline(articles, config):
                     prompt_version=SCORING_PROMPT_VERSION,
                     reason="Unscored because LLM budget was exhausted",
                     reason_code="batch_budget_exhausted",
+                    cache_config=run_cache_config,
+                    prompt_identity=run_prompt_identity,
+                    rules_sha256=run_rules_sha256,
                 )
                 scored_articles.append(article)
             continue
@@ -1233,6 +1401,10 @@ def score_articles_pipeline(articles, config):
                     matched,
                     matched["score_data"],
                     config,
+                    cache_config=run_cache_config,
+                    prompt_identity=run_prompt_identity,
+                    rules_sha256=run_rules_sha256,
+                    provider_identities=run_provider_identities,
                 )
                 updates += 1
         _emit_validated_scoring_batch(
@@ -1242,10 +1414,18 @@ def score_articles_pipeline(articles, config):
             config=config,
             capture_article_count=len(articles),
             capture_input_sha256=capture_input_sha256,
+            cache_config=run_cache_config,
+            prompt_identity=run_prompt_identity,
+            rules_sha256=run_rules_sha256,
         )
     if policy.mode == "interactive":
         _persist_interactive_manual_review(
-            scored_articles, config=config, controller=controller
+            scored_articles,
+            config=config,
+            controller=controller,
+            cache_config=run_cache_config,
+            prompt_identity=run_prompt_identity,
+            rules_sha256=run_rules_sha256,
         )
     elif updates:
         save_cache(cache_data)

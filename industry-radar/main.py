@@ -576,7 +576,7 @@ def main():
             scored_articles,
             cache_data,
             config,
-            cache_updates=cache_updates,
+            cache_updates=0,
         )
     else:
         print(

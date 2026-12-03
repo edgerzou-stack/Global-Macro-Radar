@@ -575,16 +575,10 @@ def select_report_articles(
     supernova = []
     hardcore = []
     hype = []
-    deep_dives = []
     for article in selected:
         score = article.get("score_data", {})
         innovation = score.get("innovation_score", 0)
         traffic = score.get("traffic_score", 0)
-        if (
-            innovation + traffic >= 18
-            and is_verified_deep_dive(article.get("deep_dive"))
-        ):
-            deep_dives.append(article)
         if innovation >= minimum and traffic >= minimum:
             supernova.append(article)
         elif innovation >= minimum:
@@ -645,6 +639,16 @@ def select_report_articles(
     if type(max_per_topic) is not int or max_per_topic <= 0:
         raise ValueError("max_items_per_topic must be a positive integer")
     rendered = supernova + hardcore + hype
+    deep_dives = [
+        article
+        for article in rendered
+        if (
+            article.get("score_data", {}).get("innovation_score", 0)
+            + article.get("score_data", {}).get("traffic_score", 0)
+            >= 18
+            and is_verified_deep_dive(article.get("deep_dive"))
+        )
+    ]
     source_counts = Counter(
         str(item.get("source") or "unknown") for item in rendered
     )
