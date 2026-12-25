@@ -266,6 +266,32 @@ def _normalized_host(value):
     return host[4:] if host.startswith("www.") else host
 
 
+def _matches_official_launch(title, url, entry):
+    """Match a complete issuer-led release headline to its announcement slug."""
+    if entry["tier"] != "T1" or "product_launch" not in entry["authority_for"]:
+        return False
+    parsed = urlsplit(url)
+    if (parsed.scheme != "https" or parsed.netloc != parsed.hostname
+            or parsed.query or parsed.fragment or not parsed.path.isascii()):
+        return False
+    match = re.fullmatch(
+        r"(.+?) (?:releases|launches|introduces) ([a-z0-9]+(?:[ .-][a-z0-9]+)+)(?:: .+)?",
+        title.strip(), flags=re.ASCII | re.IGNORECASE,
+    )
+    if not match or match[1].casefold() not in {
+        alias.casefold() for alias in entry.get("identity_aliases", ())
+    }:
+        return False
+    product = match[2].lower()
+    if re.search(r"\b(and|or|vs|versus)\b", product):
+        return False
+    slug = re.sub(r"[ .]", "-", product)
+    return bool(re.fullmatch(
+        r"/(?:index|news|blog|innovation-and-ai)(?:/[a-z0-9-]+)*/introducing-"
+        + re.escape(slug) + r"/?", parsed.path
+    ))
+
+
 def _registered_primary_references(article, registry):
     """Classify explicit links to configured T0/T1 domains without guessing."""
     primary_by_host = {}
@@ -291,6 +317,8 @@ def _registered_primary_references(article, registry):
                 "authority_for": list(entry["authority_for"]),
             }
         )
+        if _matches_official_launch(str(article.get("title") or ""), reference_url, entry):
+            references[-1]["exact_launch"] = True
     return references
 
 
@@ -308,6 +336,7 @@ def enrich_articles(articles, registry):
             raise SourceRegistryError(
                 f"article {copied.get('title', '<untitled>')!r} lacks a registered feed_url"
             )
+        copied.pop("registered_primary_references", None)
         registered_references = _registered_primary_references(copied, registry)
         if registered_references:
             copied["registered_primary_references"] = registered_references

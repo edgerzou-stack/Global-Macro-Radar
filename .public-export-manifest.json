@@ -1,6 +1,6 @@
 {
   "artifact_type": "sanitized-public-export",
-  "candidate_fingerprint": "ef84b8ae6a73113d8ce9940091ed2d821198a9cb6caee5613f6548adcf165c1a",
+  "candidate_fingerprint": "a32d41eb04acfe374922fb5225e8ae6c1d30e96651d5a30bd2160fd7665bf1dc",
   "entries": [
     {
       "destination": ".github/workflows/public-boundary.yml",
@@ -94,8 +94,8 @@
     },
     {
       "destination": "industry-radar/evidence_corroboration.py",
-      "sha256": "be1b05b32e857353e5ba3c9df56d4fed40604a49992f844f8f232fd4df16dfc5",
-      "size": 44097,
+      "sha256": "d81245a4092f93324b1a40c3c4b8aa6e7167f4bc7ec26166b21516913dac277e",
+      "size": 45092,
       "source": "industry-radar/evidence_corroboration.py"
     },
     {
@@ -274,8 +274,8 @@
     },
     {
       "destination": "industry-radar/source_registry.py",
-      "sha256": "8ea000e0beadff1b127302490e446f1dbd1d6126387941f7332803cc969f65f1",
-      "size": 13466,
+      "sha256": "43896141493b6b5b068e9b0dd15de1b0f3411627239176a7009f638200edf264",
+      "size": 14731,
       "source": "industry-radar/source_registry.py"
     },
     {
@@ -324,5 +324,5 @@
   "policy_version": "public-export-v2-exact",
   "schema_version": 1,
   "source_dirty": false,
-  "source_revision": "3fea51c536dfa03d49580a47f95766454daa6e92"
+  "source_revision": "19f11e6fdf862b0adcd131513c8d0cfade845f79"
 }

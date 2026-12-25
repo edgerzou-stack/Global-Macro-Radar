@@ -1110,6 +1110,23 @@ def attach_same_batch_primary_corroboration(articles, *, max_days=3):
             for item in registered_matches
             if _canonical_evidence_url(item["url"])
         }
+        # Preserve all same-batch precedence. Only disambiguate an explicit,
+        # issuer-bound launch citation for a discovery report, never a trade.
+        if (len(registered_matches) > 1 and article_tier == "T2"
+                and article.get("source_lane") == "discovery"
+                and event_type == "product_launch"
+                and score.get("is_vague_or_roundup") is False):
+            exact = {key: ref for key, ref in registered_matches.items()
+                     if ref.get("exact_launch") is True}
+            # An observed primary that failed the stronger same-batch checks
+            # (including stale or non-industrial records) must never be
+            # re-admitted as a weaker URL-only hint.
+            if len(exact) == 1 and not any(
+                item.get("source_tier") in {"T0", "T1"}
+                and _canonical_evidence_url(item.get("link")) in exact
+                for item in articles
+            ):
+                registered_matches = exact
         if len(registered_matches) == 1:
             article["primary_corroboration"] = (
                 _registered_reference_corroboration(
