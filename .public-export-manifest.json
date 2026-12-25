@@ -1,0 +1,328 @@
+{
+  "artifact_type": "sanitized-public-export",
+  "candidate_fingerprint": "a32d41eb04acfe374922fb5225e8ae6c1d30e96651d5a30bd2160fd7665bf1dc",
+  "entries": [
+    {
+      "destination": ".github/workflows/public-boundary.yml",
+      "sha256": "f4ed05afb15b9236116b8da5a05e9aedc4810e6cc6e5456db4ed19528b0f373a",
+      "size": 1833,
+      "source": ".github/workflows/public-boundary.yml"
+    },
+    {
+      "destination": ".gitignore",
+      "sha256": "f2579d89731a586af979c02d4f111315e74699fe116b44ac3aa300da10e2f117",
+      "size": 254,
+      "source": "public/.gitignore"
+    },
+    {
+      "destination": "LICENSE",
+      "sha256": "c3e080c02e0234e652ef41e729ded90c8394e7ba4c41262d28749cc5d32158e6",
+      "size": 2005,
+      "source": "LICENSE"
+    },
+    {
+      "destination": "PUBLIC_EXPORT_POLICY.json",
+      "sha256": "1d40880e9f4736512c09daba87c4284d8304391fb9263aee472f7337190b5af0",
+      "size": 5615,
+      "source": "public/public_export_policy.json"
+    },
+    {
+      "destination": "README.md",
+      "sha256": "57fe14b611182e6fb5777e368f56680e5f4dc1c2a3aaf48efd981a8b10aa8fe4",
+      "size": 2049,
+      "source": "public/README.md"
+    },
+    {
+      "destination": "SECURITY.md",
+      "sha256": "690866d0493dfe20be9e9e1f0334c2329df5fef0c63d35fec5785be0235dcd2e",
+      "size": 617,
+      "source": "public/SECURITY.md"
+    },
+    {
+      "destination": "config/manual_review_cache_revocations.json",
+      "sha256": "633ef0a3a7ccd5ac80bf063d0031d7665f4e78d8354c65e8fcce110360062139",
+      "size": 45,
+      "source": "public/manual_review_cache_revocations.json"
+    },
+    {
+      "destination": "industry-radar/.env.example",
+      "sha256": "991e747f9b4672fb6f73189864249347f825cf3c9adc2588a3971aadcb120cf2",
+      "size": 124,
+      "source": "industry-radar/.env.example"
+    },
+    {
+      "destination": "industry-radar/.gitignore",
+      "sha256": "f122935b803406fd0f8e3c86ed80e6f683c3418e958fc83611bb10eccbd67b82",
+      "size": 197,
+      "source": "industry-radar/.gitignore"
+    },
+    {
+      "destination": "industry-radar/README.md",
+      "sha256": "d97101b7337dc717992e8bf40c32457baf3be73f84f5089cb333dd4074928d9c",
+      "size": 11885,
+      "source": "industry-radar/README.md"
+    },
+    {
+      "destination": "industry-radar/cache_manager.py",
+      "sha256": "766a0eb4347a52bd93226fef775b38e2fc2577a64afa9153bdbf82ddee7d8933",
+      "size": 21752,
+      "source": "industry-radar/cache_manager.py"
+    },
+    {
+      "destination": "industry-radar/check_rss_sources.py",
+      "sha256": "836ab2feb995ddca918caad0875d3dbeb6e8f65c834a2426f919e0f78dc8858d",
+      "size": 3415,
+      "source": "industry-radar/check_rss_sources.py"
+    },
+    {
+      "destination": "industry-radar/config.example.yaml",
+      "sha256": "8b2827028bab4e97d78799a82690f0963a71d2d48120525ba13a3d9bc709cd78",
+      "size": 11356,
+      "source": "industry-radar/config.example.yaml"
+    },
+    {
+      "destination": "industry-radar/deep_dive.py",
+      "sha256": "51aef806b4802497708eefc41807ae25614cf88410441757eafae57ffe293062",
+      "size": 6788,
+      "source": "industry-radar/deep_dive.py"
+    },
+    {
+      "destination": "industry-radar/event_contract.py",
+      "sha256": "650d7cfac0f8ed5e75657ff3d1e70142a5e9d532e7b7099aaaa3d16199ff5e30",
+      "size": 530,
+      "source": "industry-radar/event_contract.py"
+    },
+    {
+      "destination": "industry-radar/evidence_corroboration.py",
+      "sha256": "d81245a4092f93324b1a40c3c4b8aa6e7167f4bc7ec26166b21516913dac277e",
+      "size": 45092,
+      "source": "industry-radar/evidence_corroboration.py"
+    },
+    {
+      "destination": "industry-radar/evidence_milestones.py",
+      "sha256": "65952a991d6833601e2a63a3bfda91edc9b6d80e43f2f2b5dbeaac43d8b306ec",
+      "size": 24023,
+      "source": "industry-radar/evidence_milestones.py"
+    },
+    {
+      "destination": "industry-radar/evidence_policy.py",
+      "sha256": "2c7f5d8dab9693a2108d5dbe7ea6052227fc9dfe636592153d399c13e0d01dac",
+      "size": 9019,
+      "source": "industry-radar/evidence_policy.py"
+    },
+    {
+      "destination": "industry-radar/hotspot_evidence.py",
+      "sha256": "6456231f14728ada4966c2be1bbb2b20cf9471e02f7756d1459dcdabcb995bd3",
+      "size": 9327,
+      "source": "industry-radar/hotspot_evidence.py"
+    },
+    {
+      "destination": "industry-radar/import_manual_review.py",
+      "sha256": "337aeb2d72b8931e975d363e878ccc810dab4426faef0c345c3c25e28755773a",
+      "size": 47955,
+      "source": "industry-radar/import_manual_review.py"
+    },
+    {
+      "destination": "industry-radar/ingest.py",
+      "sha256": "f918338fc1ab4f100af3c0218d5b18ef3985b9b3138f102274937604f7562152",
+      "size": 27001,
+      "source": "industry-radar/ingest.py"
+    },
+    {
+      "destination": "industry-radar/json_io.py",
+      "sha256": "d9df5582ff880cf624d9c24553f78770e23dfd6e05b47306a9fce87cab04488e",
+      "size": 3375,
+      "source": "industry-radar/json_io.py"
+    },
+    {
+      "destination": "industry-radar/llm_cost_policy.py",
+      "sha256": "5c6ed04fc1ff3dd09a573c5b3b1da223f810d26cf370b5df82840fec7fca12c8",
+      "size": 34624,
+      "source": "industry-radar/llm_cost_policy.py"
+    },
+    {
+      "destination": "industry-radar/llm_router.py",
+      "sha256": "523206384f1e0657fd391b93f42932636e94290cf99012a5fc541f91952b6e8d",
+      "size": 10930,
+      "source": "industry-radar/llm_router.py"
+    },
+    {
+      "destination": "industry-radar/main.py",
+      "sha256": "f00ae7197c2f9319f43476f04e375cfc3a5dcca6c7dd5015717f1c524e1ec227",
+      "size": 26316,
+      "source": "industry-radar/main.py"
+    },
+    {
+      "destination": "industry-radar/manual_review_response_contract.py",
+      "sha256": "aa9b3342a814848cf054dc4e691041cea244e8c64357f79a7d86884a4f776782",
+      "size": 1705,
+      "source": "industry-radar/manual_review_response_contract.py"
+    },
+    {
+      "destination": "industry-radar/official_article_capture.py",
+      "sha256": "42f17cbab2ef1287ffb625eaf32b5341aa20a4575884f2f44a8fb63040f1b156",
+      "size": 9134,
+      "source": "industry-radar/official_article_capture.py"
+    },
+    {
+      "destination": "industry-radar/official_newsrooms.py",
+      "sha256": "2238f49f809fd22eb1bb85bfd6459a66e6d8bfa04735202dd531d406f64aebf8",
+      "size": 30638,
+      "source": "industry-radar/official_newsrooms.py"
+    },
+    {
+      "destination": "industry-radar/official_space_newsrooms.py",
+      "sha256": "4c6e25106fff70d0f35b214fadc5f1f374c9f4a146ee5d47c9b3729f8d4fae23",
+      "size": 12072,
+      "source": "industry-radar/official_space_newsrooms.py"
+    },
+    {
+      "destination": "industry-radar/pipeline_deep_dive.py",
+      "sha256": "9b1abe79db8cef53cd1ae2226f9eeac2ffd856f8aa1db5db68103564020095fc",
+      "size": 6390,
+      "source": "industry-radar/pipeline_deep_dive.py"
+    },
+    {
+      "destination": "industry-radar/pipeline_delivery.py",
+      "sha256": "a51ec4899e2c52fc94710da101ebaf9d1c62b21331f3c2741b0f420499386a30",
+      "size": 3945,
+      "source": "industry-radar/pipeline_delivery.py"
+    },
+    {
+      "destination": "industry-radar/pipeline_health.py",
+      "sha256": "e50300923c9fca6c2ba3224c02b4716c89f889a097c745c1fb6de46787c17097",
+      "size": 23103,
+      "source": "industry-radar/pipeline_health.py"
+    },
+    {
+      "destination": "industry-radar/pipeline_ingestion.py",
+      "sha256": "ca1a08d3612c00c9ae7a53e8d1c64af8ac136c90831ef0732be1d014c0195c11",
+      "size": 11162,
+      "source": "industry-radar/pipeline_ingestion.py"
+    },
+    {
+      "destination": "industry-radar/pipeline_rendering.py",
+      "sha256": "c18519585bb284a2e9ba0bd9398f319c16955eb48b8ce2c95e371b9691186254",
+      "size": 18676,
+      "source": "industry-radar/pipeline_rendering.py"
+    },
+    {
+      "destination": "industry-radar/pipeline_scoring.py",
+      "sha256": "3764028f01bc1ca9961c00ea78324e907c6771903b0a4be619e5f3d5c60cf16f",
+      "size": 51450,
+      "source": "industry-radar/pipeline_scoring.py"
+    },
+    {
+      "destination": "industry-radar/pipeline_selection.py",
+      "sha256": "ee28fd906f1d115fd2f1953517f6287be08b33c53073a969df0ca852c410707d",
+      "size": 31254,
+      "source": "industry-radar/pipeline_selection.py"
+    },
+    {
+      "destination": "industry-radar/provider_errors.py",
+      "sha256": "94aab43da707058a73dd5d73de50196f7d89369c0e0841929e270c70f59f5171",
+      "size": 461,
+      "source": "industry-radar/provider_errors.py"
+    },
+    {
+      "destination": "industry-radar/qualcomm_newsroom.py",
+      "sha256": "824c335a2e77dd62dd6ebefbd0317e9be1b9d9cdbabc3846bc499a8307fdc87b",
+      "size": 5285,
+      "source": "industry-radar/qualcomm_newsroom.py"
+    },
+    {
+      "destination": "industry-radar/requirements.txt",
+      "sha256": "2c92175976dff63a9dff33e85a489efcf4137dcdbc46dae9ea77c35612306284",
+      "size": 194,
+      "source": "industry-radar/requirements.txt"
+    },
+    {
+      "destination": "industry-radar/rss_source_state.py",
+      "sha256": "ca85aad524ce5d6015bc8359cd4515a989b9d8ec4f4370f9e058984b6d4421a4",
+      "size": 3436,
+      "source": "industry-radar/rss_source_state.py"
+    },
+    {
+      "destination": "industry-radar/run_date.py",
+      "sha256": "7d89f4c54b917af2101e8200830d1d9a6eba9a4869674ca1a3f30d5cbe904f3c",
+      "size": 1060,
+      "source": "industry-radar/run_date.py"
+    },
+    {
+      "destination": "industry-radar/run_llm_eval.py",
+      "sha256": "31f4d4e4d61c4efc39f3471c1eefcc02db543992ea779955d849637d304498ea",
+      "size": 3022,
+      "source": "industry-radar/run_llm_eval.py"
+    },
+    {
+      "destination": "industry-radar/score.py",
+      "sha256": "d99000adbff5ff6054481f68fbd8d5a816965cb7a8ae7a82cdc2c5a5dd8c25cd",
+      "size": 41859,
+      "source": "industry-radar/score.py"
+    },
+    {
+      "destination": "industry-radar/scoring_fixtures.py",
+      "sha256": "cd4b06dec19011a543af26f5dafa3be19ce88f47060e49bdfaaf4be16aa28a4f",
+      "size": 4466,
+      "source": "industry-radar/scoring_fixtures.py"
+    },
+    {
+      "destination": "industry-radar/smic_newsroom.py",
+      "sha256": "f2fbcbe6eb7fb67e0ac6570f944914e1b7a953ac717dd4abf3aac5dd169d1a14",
+      "size": 4561,
+      "source": "industry-radar/smic_newsroom.py"
+    },
+    {
+      "destination": "industry-radar/source_registry.py",
+      "sha256": "43896141493b6b5b068e9b0dd15de1b0f3411627239176a7009f638200edf264",
+      "size": 14731,
+      "source": "industry-radar/source_registry.py"
+    },
+    {
+      "destination": "industry-radar/source_registry.yaml",
+      "sha256": "6dbb04889484831750373cd669908f7160c8e06ebad534b6f3afe45bbe94fc49",
+      "size": 16578,
+      "source": "industry-radar/source_registry.yaml"
+    },
+    {
+      "destination": "industry-radar/url_identity.py",
+      "sha256": "c6d389d3b469642a79a41ca61f6c6d30a8ac0ee770e0345a3b050911de5b6a63",
+      "size": 916,
+      "source": "industry-radar/url_identity.py"
+    },
+    {
+      "destination": "runtime_contracts/__init__.py",
+      "sha256": "a78d952bbc51e8f0e129f973e39f1aeb1dfc7120221cc75ec4c7a16fba5ca474",
+      "size": 82,
+      "source": "runtime_contracts/__init__.py"
+    },
+    {
+      "destination": "runtime_contracts/provider_errors.py",
+      "sha256": "3c75497b27ac181b89b56a8a3e7baccea0339200ea7c6a40788983b02cf43a0c",
+      "size": 2813,
+      "source": "runtime_contracts/provider_errors.py"
+    },
+    {
+      "destination": "scripts/check_public_release_boundary.py",
+      "sha256": "ee0eb4f10b4cdec3c323bc5d484f8d65b3f374072600231a54273ab907128a3c",
+      "size": 12871,
+      "source": "scripts/check_public_release_boundary.py"
+    },
+    {
+      "destination": "scripts/smoke_public_radar.py",
+      "sha256": "a2977100264ccb0f74725c26171dc7271021207409cc219e71d8f59196f695d7",
+      "size": 4647,
+      "source": "scripts/smoke_public_radar.py"
+    },
+    {
+      "destination": "scripts/verify_public_export.py",
+      "sha256": "a28787542e0b5fa0a7629de905ec8b0f39bad8efa00875e253a93b01dba82f67",
+      "size": 5277,
+      "source": "scripts/verify_public_export.py"
+    }
+  ],
+  "policy_version": "public-export-v2-exact",
+  "schema_version": 1,
+  "source_dirty": false,
+  "source_revision": "19f11e6fdf862b0adcd131513c8d0cfade845f79"
+}

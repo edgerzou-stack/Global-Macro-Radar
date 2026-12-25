@@ -1,0 +1,19 @@
+# Environments
+.env
+venv/
+
+# Python
+__pycache__/
+*.pyc
+
+# Output and Logs
+reports/
+*.log
+
+# Temp Scripts
+parse_pmset.py
+resend_report.py
+config.yaml
+article_cache.json
+article_cache.json.lock
+*.db
