@@ -90,6 +90,8 @@ rss_feeds:
   # 新能源、出行与气候科技
   - "https://electrek.co/feed/" # Electrek (电动车与绿能)
   - "https://www.eia.gov/rss/todayinenergy.xml" # EIA 官方能源数据与分析
+  - "https://www.gov.uk/government/organisations/department-for-energy-security-and-net-zero.atom"
+  - "https://www.iaea.org/feeds/topnews"
   - "https://www.nist.gov/news-events/news/rss.xml" # NIST 官方科技与制造新闻
   - "https://www.sec.gov/news/pressreleases.rss" # SEC 官方新闻稿
   
@@ -137,6 +139,8 @@ rss_critical_source_groups:
       - "https://www.ema.europa.eu/en/news.xml"
       - "https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/press-releases/rss.xml"
       - "https://www.eia.gov/rss/todayinenergy.xml"
+      - "https://www.gov.uk/government/organisations/department-for-energy-security-and-net-zero.atom"
+      - "https://www.iaea.org/feeds/topnews"
       - "https://www.nist.gov/news-events/news/rss.xml"
       - "https://www.sec.gov/news/pressreleases.rss"
       - "https://www.jpl.nasa.gov/feeds/news/"

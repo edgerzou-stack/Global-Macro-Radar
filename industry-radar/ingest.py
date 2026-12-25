@@ -468,7 +468,12 @@ def _fetch_rss_feeds(
                     "Chrome/120.0.0.0 Safari/537.36"
                 )
             }
-            scraper = cloudscraper.create_scraper()
+            # Fetch the public EIA feed directly, without browser impersonation.
+            if feed_url == "https://www.eia.gov/rss/todayinenergy.xml":
+                get_feed = requests.get
+                headers = {}
+            else:
+                get_feed = cloudscraper.create_scraper().get
             response = None
             attempt_timeout = request_timeout
             for attempt in range(1, request_attempts + 1):
@@ -478,7 +483,7 @@ def _fetch_rss_feeds(
                 attempt_audit = {"attempt": attempt, "timeout": attempt_timeout}
                 health["attempt_history"].append(attempt_audit)
                 try:
-                    response = scraper.get(
+                    response = get_feed(
                         feed_url,
                         headers=headers,
                         timeout=attempt_timeout,

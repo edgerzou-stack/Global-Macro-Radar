@@ -1,6 +1,6 @@
 {
   "artifact_type": "sanitized-public-export",
-  "candidate_fingerprint": "9036164dc07fccc7a9c897bde55ad0d3c6b1f3aa057753ae7f2525d6e2079001",
+  "candidate_fingerprint": "ef84b8ae6a73113d8ce9940091ed2d821198a9cb6caee5613f6548adcf165c1a",
   "entries": [
     {
       "destination": ".github/workflows/public-boundary.yml",
@@ -76,8 +76,8 @@
     },
     {
       "destination": "industry-radar/config.example.yaml",
-      "sha256": "6c97d82682b63f7307011a22bbb86ce688c8a72d59f054ede8c3cc5c617264a5",
-      "size": 11068,
+      "sha256": "8b2827028bab4e97d78799a82690f0963a71d2d48120525ba13a3d9bc709cd78",
+      "size": 11356,
       "source": "industry-radar/config.example.yaml"
     },
     {
@@ -124,8 +124,8 @@
     },
     {
       "destination": "industry-radar/ingest.py",
-      "sha256": "b941d95d1562eacdade86e6004194bdec31369973db350d12013a212aa3dcd01",
-      "size": 26755,
+      "sha256": "f918338fc1ab4f100af3c0218d5b18ef3985b9b3138f102274937604f7562152",
+      "size": 27001,
       "source": "industry-radar/ingest.py"
     },
     {
@@ -280,8 +280,8 @@
     },
     {
       "destination": "industry-radar/source_registry.yaml",
-      "sha256": "f6b55b81fe4587c68517c0d59988e09f0d2937eb83fc92a372fce3c487bb4ecf",
-      "size": 15997,
+      "sha256": "6dbb04889484831750373cd669908f7160c8e06ebad534b6f3afe45bbe94fc49",
+      "size": 16578,
       "source": "industry-radar/source_registry.yaml"
     },
     {
@@ -324,5 +324,5 @@
   "policy_version": "public-export-v2-exact",
   "schema_version": 1,
   "source_dirty": false,
-  "source_revision": "4573ef36e2822e5a50646dc34abcf0187b38e9aa"
+  "source_revision": "3fea51c536dfa03d49580a47f95766454daa6e92"
 }
